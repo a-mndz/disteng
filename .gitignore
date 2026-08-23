@@ -1,15 +1,27 @@
 # Rust build artifacts
-target/
+/target/
+**/target/
 **/*.rs.bk
 
-# Editor/OS
-.vscode/
-.idea/
-Thumbs.db
-.DS_Store
-# Per-crate locks from the standalone phase (workspace lock is authoritative)
+# Locks: only the workspace root lock is authoritative (per-crate locks
+# came from the standalone-build phase and are never committed).
 **/Cargo.lock
 !impl/Cargo.lock
 
-# Local debug artifacts
-debug.log
+# Coverage / profiling artifacts (Task 2.4 tooling)
+*.profraw
+*.profdata
+coverage/
+tarpaulin-report.html
+lcov.info
+
+# Local debug / scratch
+*.log
+temp*/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

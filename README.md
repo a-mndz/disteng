@@ -1,60 +1,74 @@
-# High-Performance Distributed Systems & Cloud Infrastructure
+# disteng
 
-[![Domain](https://img.shields.io/badge/Domain-Distributed%20Systems%20/%20Cloud%20Infra-blue.svg)]()
-[![Target Role](https://img.shields.io/badge/Role-Distributed%20Systems%20Engineer%20/%20Cloud%20Platform%20Architect-green.svg)]()
-[![Status](https://img.shields.io/badge/Status-Production%20Hardened-brightgreen.svg)]()
+**Deterministic distributed-systems engines in Rust. Correctness by simulation, not by hope.**
 
-> **Part of the Tier-1 AI & Core Computer Science Engineering Blueprint Series.**
+Raft consensus, a Kafka-like log broker, a 2PC/Saga coordinator, and SWIM
+membership — each built as a pure, std-only deterministic core and proven by
+seeded simulation (a mini TigerBeetle-VOPR): election safety across 200 seeds,
+log matching, leader completeness, partition healing, chaos with message drops,
+and same-seed/same-trace reproducibility. Hot paths are allocation-gated in CI:
+CRC streaming, ring lookups, and replication slicing must be **zero-allocation**.
 
----
+## The engines (`impl/`)
 
-## 🎯 Executive Overview & Scope
-This repository houses the complete engineering blueprints, product requirements, architectural specifications, and implementation roadmap for **High-Performance Distributed Systems & Cloud Infrastructure**. 
+| Crate | What it implements | Tests |
+|---|---|---|
+| [`raft-core`](impl/raft-core) | Leader election, log replication with conflict backtracking, the figure-8 current-term commit rule, lease-based linearizable reads with ReadIndex fallback, client dedup — plus the deterministic cluster harness (drops, partitions, crashes, RNG-scheduled delivery) | 25 |
+| [`log-broker`](impl/log-broker) | Segmented append-only commit log: CRC-32-framed record batches, corruption quarantine + torn-tail recovery, sparse index, size/time retention, group-commit batching, bounded capacity (`LogFull`), consumer offset coordinator with snapshots | 21 |
+| [`txn-coordinator`](impl/txn-coordinator) | Two-Phase Commit with participant leases and a Saga engine with reverse-order compensation; every decision persists to a CRC-framed WAL **before** effects are emitted; crash recovery replays and resumes mid-flight work; poison compensations dead-letter (and the DLQ survives restarts) | 18 |
+| [`swim-membership`](impl/swim-membership) | SWIM gossip failure detection (direct → k-relay indirect probes → suspicion → confirm), incarnation-guarded refutation, no-resurrection tombstones, plus a consistent-hash ring (160 vnodes, ≈1/n redistribution) with an event-driven router | 14 |
+| [`bench-harness`](impl/bench-harness) | Micro-benchmark binary (p50/p99/p99.9 + throughput) and the thread-local counting-allocator gate that enforces zero-alloc hot paths | 4 |
 
-Designed specifically for **Distributed Systems Engineer / Cloud Platform Architect** positions at hyperscale infrastructure teams, cloud providers, and high-frequency trading platforms, these specifications emphasize hard technical rigor, zero-allocation hot paths, consensus-level correctness under partitions, and 2024–2026 SOTA literature compliance.
+**82 tests · `clippy --all-targets -- -D warnings` clean · `cargo fmt --check` clean.**
 
----
+## Measured (release, in-memory cores, seeded payloads)
 
-## 📚 Core SOTA Literature & Theoretical Foundations
-- **In Search of an Understandable Consensus Algorithm (Raft)** (Ongaro & Ousterhout, Stanford USENIX ATC 2014) - [Spec ID: `ATC-14`]
-- **Kafka: A Distributed Messaging System for Log Processing** (Kreps et al., LinkedIn NetDB 2011) - [Spec ID: `NetDB-11`]
-- **Concurrency Control and Recovery in Database Systems** (Bernstein, Hadzilacos & Goodman) - [Spec ID: `BHG-83`]
-- **Dynamo: Amazon's Highly Available Key-value Store** (DeCandia et al., SOSP 2007) / **SWIM** (Das et al., DSN 2002) - [Spec ID: `SOSP-07`]
-- **Google Spanner: Globally-Distributed Database** (Corbett et al., Google OSDI 2012) - [Spec ID: `OSDI-12`]
-- **Envoy: A High-Performance Edge/Middle/Service Proxy** (Klein et al., ACM Queue 2017) - [Spec ID: `ACM-17`]
+| Benchmark | Throughput | Tail latency |
+|---|---|---|
+| Broker append (group commit, 100×256B batches) | **809k msg/s · 197 MB/s** | p99 233 µs/batch · p99.9 2.9 ms |
+| Raft engine propose→commit (1-node floor) | **3.6M ops/s** | p99 600 ns/op |
+| Ring lookup (10 nodes × 160 vnodes) | **10.6M ops/s** | p99 100 ns/key |
 
-### Frontier Successors (2024–2026)
-- **KRaft** — Apache Kafka's Raft-based controller (production-ready since 3.3 in 2022; **ZooKeeper fully removed in Kafka 4.0, March 2025** — KRaft is now the only mode; current release line 4.3.x); **Redpanda** — C++ Kafka-protocol rewrite replacing ISR with Raft ([redpanda-data/redpanda](https://github.com/redpanda-data/redpanda)); **AutoMQ** — S3Stream shared-storage architecture with stateless brokers on cloud object storage; **WarpStream** — agent-based shared-nothing Kafka protocol written directly to object storage (acquired by Confluent, Sept 2024); **Queues for Kafka** (KIP-932 share groups, GA in Kafka 4.2 Feb 2026) adds per-record acknowledgement queue semantics on top of the log
-- **Durable execution engines**: **Temporal** ([temporalio/temporal](https://github.com/temporalio/temporal)) and **Restate** (1.0 GA June 2024) absorb the saga pattern — compensations are guaranteed to execute even after worker failures, scaling beyond 2PC; agentic-AI workflow orchestration became the 2025–2026 adoption driver (Temporal raised $146M at a $1.72B valuation, March 2025)
-- **Service mesh, sidecar-less era**: Istio **ambient mesh** (ztunnel per-node L4 + waypoint L7 proxies, GA in Istio 1.24, Nov 2024); **Cilium** eBPF kernel-native mesh ([cilium/cilium](https://github.com/cilium/cilium)); Kubernetes **Gateway API v1.4** experimental Mesh resource (released Oct 2025) with **Envoy Gateway**
-- **Consensus engineering practice**: Multi-Raft sharding (TiKV [tikv/raft-rs](https://github.com/tikv/raft-rs), CockroachDB) and Jepsen-style deterministic simulation testing (TigerBeetle VOPR methodology)
+Absolute numbers vary by machine; run `cargo run --release -p bench-harness` yourself.
 
----
+## Quickstart
 
-## 🛠️ Recommended Production Tech Stack
-- **Core Languages & Runtimes**: `Rust 1.85+ (2024 edition), Tokio, Go 1.24+, gRPC, Protobuf, RocksDB, tikv/raft-rs, hashicorp/memberlist, Linux io_uring, OpenTelemetry, Docker`
-
----
-
-## 📁 Engineering Documentation Suite
-This domain directory contains 8 specialized, production-grade engineering blueprints:
-
-1. 📖 **[`PROJECT_BIBLE.md`](PROJECT_BIBLE.md)**: Theoretical foundations, mathematical formulas, hardware constraints, and domain axioms.
-2. 📋 **[`PRD.md`](PRD.md)**: Product requirements document, user personas, functional specs, edge cases, and performance SLOs.
-3. 🏗️ **[`ARCHITECTURE.md`](ARCHITECTURE.md)**: System diagrams, data flow pipelines, threading/concurrency models, and interface contracts.
-4. 📏 **[`RULES.md`](RULES.md)**: Coding standards, memory safety invariants, zero-allocation rules, and CI/CD quality gates.
-5. 🧠 **[`MEMORY.md`](MEMORY.md)**: Domain context, literature findings, anti-patterns to avoid, and benchmark baselines.
-6. 📝 **[`TASKS.md`](TASKS.md)**: Step-by-step implementation checklist across 3 phases (MVP -> Hardening -> SOTA Release).
-7. ⚖️ **[`DECISIONS.md`](DECISIONS.md)**: Architecture Decision Records (ADRs) explaining technical trade-offs and framework choices.
-8. 📂 **[`07_distributed_systems_projects.md`](07_distributed_systems_projects.md)**: Full catalog of 75 specialized project specifications for this domain.
-
----
-
-## 🚀 Quickstart & Verification
 ```bash
-# Verify schema and integrity of all projects in this domain
-python ../../verify_catalog.py
-
-# Query projects within this domain
-python ../../query_catalog.py --domain "07_distributed_systems_cloud_infra" --verdict "Must Build"
+cargo test --workspace                                      # 82 tests incl. simulation gates
+cargo clippy --workspace --all-targets -- -D warnings       # lint gate (CI-enforced)
+cargo fmt --all -- --check                                  # formatting gate
+cargo run --release -p bench-harness                        # benchmarks + percentile sanity
+docker build -t disteng impl                                # reproducible gate chain
 ```
+
+CI runs the identical chain on every push (`.github/workflows/07-distributed-systems-ci.yml`).
+
+## Design rules (enforced, not aspirational)
+
+- **No wall clocks in correctness paths.** Time is logical ticks; retention and
+  timeouts take a caller-supplied tick/`now_ms`. Monotonic clocks only.
+- **Durability before acknowledge.** Coordinator state persists to the WAL
+  before any effect escapes; broker flush is explicit group commit.
+- **Bounded everywhere.** Unbounded queues are forbidden — capacity violations
+  surface as `LogFull`-style errors, never silent growth.
+- **Deterministic cores, pluggable transport.** No IO, threads, or async in the
+  cores; Tokio/gRPC/io_uring layers attach above them (Phase 3: the L7 proxy).
+
+## Engineering spec suite
+
+The repo doubles as a full engineering documentation suite for the domain:
+[`PROJECT_BIBLE`](PROJECT_BIBLE.md) (axioms + math), [`PRD`](PRD.md) (SLOs,
+edge cases), [`ARCHITECTURE`](ARCHITECTURE.md) (Mermaid sequence flows),
+[`RULES`](RULES.md) (the gates above), [`MEMORY`](MEMORY.md) (verified
+2024–2026 literature: KRaft-only Kafka 4.x, AutoMQ/WarpStream, Temporal/Restate,
+Istio ambient, Gateway API v1.4), [`TASKS`](TASKS.md) (roadmap + status),
+[`DECISIONS`](DECISIONS.md) (ADRs), and the
+[75-project catalog](07_distributed_systems_projects.md).
+
+## Roadmap
+
+- **Phase 3**: io_uring L7 service-mesh proxy & load balancer (the fifth
+  engine), continuous fuzzing of every protocol parser, 48h soak, SOTA
+  benchmark-target validation, release tag.
+
+Phases 1–2 are complete; see [`TASKS.md`](TASKS.md) for the live checklist.
