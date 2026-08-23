@@ -1,0 +1,10 @@
+[package]
+name = "raft-core"
+description = "Deterministic Raft consensus engine core: election, log replication, commit advancement, and lease-based linearizable reads (no IO, no clock, no network)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Intentionally empty: std-only deterministic core (see workspace Cargo.toml).

@@ -1,0 +1,16 @@
+[package]
+name = "bench-harness"
+description = "Automated micro-benchmark harness: broker append throughput + latency percentiles, raft engine commit throughput, ring lookup ops/s (TASKS.md Task 2.3)"
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[dependencies]
+log-broker = { path = "../log-broker" }
+raft-core = { path = "../raft-core" }
+swim-membership = { path = "../swim-membership" }
+
+[[bin]]
+name = "bench"
+path = "src/main.rs"

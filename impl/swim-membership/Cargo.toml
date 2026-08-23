@@ -1,0 +1,10 @@
+[package]
+name = "swim-membership"
+description = "SWIM gossip failure detection (direct/indirect probes, suspicion, incarnation refutations) with a consistent-hash ring router — deterministic, logical-tick core"
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Intentionally empty: std-only deterministic core.

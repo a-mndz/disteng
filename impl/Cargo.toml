@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "raft-core",
+    "log-broker",
+    "txn-coordinator",
+    "swim-membership",
+    "bench-harness",
+]
+
+# Zero external dependencies by design: the deterministic core (raft-core) and the
+# segmented log (log-broker) build offline from std alone, per RULES.md hot-path
+# discipline and ADR-001. Transport (Tokio/gRPC) lands in Phase 2 above this core.
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[profile.release]
+debug = true
+lto = "thin"

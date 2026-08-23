@@ -1,0 +1,10 @@
+[package]
+name = "txn-coordinator"
+description = "Distributed Two-Phase Commit (2PC) + Saga coordinator core: durable transaction state machine with participant leases, idempotent retries, compensation engine with dead-letter queue, and deterministic replay (no IO threads, no wall clock)"
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+publish = false
+
+[dependencies]
+# Intentionally empty: std-only deterministic core.

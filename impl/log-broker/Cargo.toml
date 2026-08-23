@@ -1,0 +1,10 @@
+[package]
+name = "log-broker"
+description = "Segmented append-only commit log broker core: zero-copy-style record batches with CRC32 framing, sparse index, size/time retention, consumer offset coordinator (no IO event loop yet)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Intentionally empty: std-only deterministic core (see workspace Cargo.toml).
