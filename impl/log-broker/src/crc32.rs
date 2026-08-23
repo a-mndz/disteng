@@ -77,12 +77,12 @@ mod tests {
     #[test]
     fn incremental_matches_one_shot() {
         let mut rng = Rng::seed(11);
-        let data = rng.payload(4096);
+        let sample = rng.payload(4096);
         let mut c = Crc32::new();
-        for chunk in data.chunks(37) {
+        for chunk in sample.chunks(37) {
             c.update(chunk);
         }
-        assert_eq!(c.finalize(), crc32(&data));
+        assert_eq!(c.finalize(), crc32(&sample));
     }
 
     #[test]
