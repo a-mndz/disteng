@@ -54,16 +54,15 @@ CI runs the identical chain on every push (`.github/workflows/07-distributed-sys
 - **Deterministic cores, pluggable transport.** No IO, threads, or async in the
   cores; Tokio/gRPC/io_uring layers attach above them (Phase 3: the L7 proxy).
 
-## Engineering spec suite
+## Engineering spec suite (local)
 
-The repo doubles as a full engineering documentation suite for the domain:
-[`PROJECT_BIBLE`](PROJECT_BIBLE.md) (axioms + math), [`PRD`](PRD.md) (SLOs,
-edge cases), [`ARCHITECTURE`](ARCHITECTURE.md) (Mermaid sequence flows),
-[`RULES`](RULES.md) (the gates above), [`MEMORY`](MEMORY.md) (verified
-2024–2026 literature: KRaft-only Kafka 4.x, AutoMQ/WarpStream, Temporal/Restate,
-Istio ambient, Gateway API v1.4), [`TASKS`](TASKS.md) (roadmap + status),
-[`DECISIONS`](DECISIONS.md) (ADRs), and the
-[75-project catalog](07_distributed_systems_projects.md).
+Development is driven by a full engineering documentation suite — PROJECT_BIBLE
+(axioms + math), PRD (SLOs, edge cases), ARCHITECTURE (Mermaid sequence flows),
+RULES (the gates above), MEMORY (verified 2024–2026 literature: KRaft-only
+Kafka 4.x, AutoMQ/WarpStream, Temporal/Restate, Istio ambient, Gateway API
+v1.4), TASKS (roadmap + live checklist), DECISIONS (ADRs), and a 75-project
+catalog. These are working documents kept local and out of the public repo;
+the enforced subset of their rules is captured in the sections above.
 
 ## Roadmap
 
@@ -71,4 +70,4 @@ Istio ambient, Gateway API v1.4), [`TASKS`](TASKS.md) (roadmap + status),
   engine), continuous fuzzing of every protocol parser, 48h soak, SOTA
   benchmark-target validation, release tag.
 
-Phases 1–2 are complete; see [`TASKS.md`](TASKS.md) for the live checklist.
+Phases 1–2 are complete and green.

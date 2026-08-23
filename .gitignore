@@ -25,3 +25,13 @@ temp*/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Local engineering spec suite (kept out of the public repo)
+PROJECT_BIBLE.md
+PRD.md
+ARCHITECTURE.md
+RULES.md
+MEMORY.md
+TASKS.md
+DECISIONS.md
+07_*.md
